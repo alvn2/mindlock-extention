@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BLOCKED — GET BACK TO WORK</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bebas+Neue&display=swap');
+
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --red: #FF2D2D;
+      --dim-red: #7a1414;
+      --bg: #0a0a0a;
+      --surface: #111111;
+      --text: #e8e8e8;
+      --muted: #444;
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Space Mono', monospace;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+
+    /* Scanline overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,0.07) 2px,
+        rgba(0,0,0,0.07) 4px
+      );
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    /* Vignette */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.85) 100%);
+      pointer-events: none;
+      z-index: 99;
+    }
+
+    .container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 40px 24px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .eye {
+      font-size: 64px;
+      margin-bottom: 32px;
+      animation: pulse 2s ease-in-out infinite;
+      filter: drop-shadow(0 0 20px var(--red));
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 20px var(--red)); }
+      50% { transform: scale(1.05); filter: drop-shadow(0 0 40px var(--red)); }
+    }
+
+    .headline {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(56px, 12vw, 120px);
+      line-height: 0.9;
+      letter-spacing: 4px;
+      text-align: center;
+      color: var(--red);
+      text-shadow:
+        0 0 30px rgba(255, 45, 45, 0.5),
+        4px 4px 0px #3a0000;
+      margin-bottom: 24px;
+      animation: flicker 8s step-end infinite;
+    }
+
+    @keyframes flicker {
+      0%, 94%, 96%, 98%, 100% { opacity: 1; }
+      95%, 97%, 99% { opacity: 0.85; }
+    }
+
+    .subline {
+      font-size: 11px;
+      letter-spacing: 6px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 56px;
+      text-align: center;
+    }
+
+    .divider {
+      width: 100%;
+      max-width: 500px;
+      height: 1px;
+      background: linear-gradient(to right, transparent, var(--dim-red), transparent);
+      margin-bottom: 40px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      background: var(--muted);
+      max-width: 500px;
+      width: 100%;
+      margin-bottom: 48px;
+      border: 1px solid var(--muted);
+    }
+
+    .stat-box {
+      background: var(--surface);
+      padding: 20px 16px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 9px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--red);
+      font-family: 'Bebas Neue', sans-serif;
+      letter-spacing: 2px;
+    }
+
+    .stat-value.white { color: var(--text); }
+
+    .message {
+      max-width: 480px;
+      text-align: center;
+      font-size: 12px;
+      line-height: 1.8;
+      color: #666;
+      margin-bottom: 48px;
+      font-style: italic;
+    }
+
+    .message span {
+      color: var(--text);
+      font-style: normal;
+    }
+
+    .back-btn {
+      background: none;
+      border: 1px solid var(--muted);
+      color: var(--muted);
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      padding: 12px 28px;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-bottom: 12px;
+    }
+
+    .back-btn:hover {
+      border-color: var(--text);
+      color: var(--text);
+    }
+
+    .bottom-note {
+      font-size: 10px;
+      color: #2a2a2a;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .glitch {
+      position: relative;
+    }
+    .glitch::before, .glitch::after {
+      content: attr(data-text);
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: inherit;
+      line-height: inherit;
+      letter-spacing: inherit;
+      text-align: center;
+    }
+    .glitch::before {
+      color: #00ffff;
+      animation: glitch1 4s step-end infinite;
+      clip-path: polygon(0 0, 100% 0, 100% 35%, 0 35%);
+    }
+    .glitch::after {
+      color: var(--red);
+      animation: glitch2 4s step-end infinite;
+      clip-path: polygon(0 65%, 100% 65%, 100% 100%, 0 100%);
+    }
+    @keyframes glitch1 {
+      0%, 90%, 100% { transform: none; opacity: 0; }
+      92% { transform: translate(-3px, 0); opacity: 0.7; }
+      94% { transform: translate(3px, 0); opacity: 0; }
+    }
+    @keyframes glitch2 {
+      0%, 90%, 100% { transform: none; opacity: 0; }
+      93% { transform: translate(3px, 0); opacity: 0.7; }
+      95% { transform: translate(-3px, 0); opacity: 0; }
+    }
+
+    /* ===== EDUCATIONAL SECTION ===== */
+    .edu-section {
+      width: 100%;
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 0 24px 60px;
+    }
+
+    .edu-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      border-top: 1px solid #1e1e1e;
+      padding-top: 40px;
+    }
+
+    .edu-header-left {
+      font-size: 9px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .edu-tabs {
+      display: flex;
+      gap: 4px;
+    }
+
+    .edu-tab {
+      font-size: 9px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 5px 10px;
+      background: none;
+      border: 1px solid #1e1e1e;
+      color: #333;
+      cursor: pointer;
+      font-family: 'Space Mono', monospace;
+      border-radius: 2px;
+      transition: all 0.15s;
+    }
+
+    .edu-tab.active {
+      border-color: var(--muted);
+      color: var(--muted);
+    }
+
+    .edu-tab:hover {
+      border-color: #444;
+      color: #555;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid #1e1e1e;
+      border-radius: 2px;
+      padding: 28px;
+      margin-bottom: 12px;
+      animation: fadeIn 0.4s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .card-category {
+      font-size: 8px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--red);
+      margin-bottom: 12px;
+      opacity: 0.7;
+    }
+
+    .card-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 22px;
+      letter-spacing: 2px;
+      color: var(--text);
+      margin-bottom: 14px;
+      line-height: 1.1;
+    }
+
+    .card-body {
+      font-size: 11px;
+      line-height: 1.9;
+      color: #777;
+    }
+
+    .card-body strong {
+      color: #aaa;
+      font-weight: 700;
+    }
+
+    .card-body em {
+      color: #888;
+      font-style: italic;
+    }
+
+    .card-footer {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid #1e1e1e;
+      font-size: 10px;
+      color: #333;
+      letter-spacing: 1px;
+    }
+
+    .next-btn-wrap {
+      text-align: center;
+      margin-top: 20px;
+    }
+
+    .next-btn {
+      background: none;
+      border: 1px solid #222;
+      color: #333;
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      padding: 10px 24px;
+      cursor: pointer;
+      border-radius: 2px;
+      transition: all 0.2s;
+    }
+
+    .next-btn:hover {
+      border-color: var(--muted);
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="eye">🔒</div>
+
+    <h1 class="headline glitch" data-text="BLOCKED">BLOCKED</h1>
+    <p class="subline">mindlock is watching — you set this up yourself</p>
+
+    <div class="divider"></div>
+
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-label">Days Remaining</div>
+        <div class="stat-value" id="days-remaining">—</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Days Locked In</div>
+        <div class="stat-value white" id="days-locked">—</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Unlock Date</div>
+        <div class="stat-value white" id="unlock-date" style="font-size:16px; padding-top: 6px">—</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Sites Blocked</div>
+        <div class="stat-value white" id="sites-count">—</div>
+      </div>
+    </div>
+
+    <p class="message" id="motivation-msg">
+      "You locked this because you made a decision.<br />
+      <span>That decision still stands.</span><br />
+      The version of you that set this up was right."
+    </p>
+
+    <button class="back-btn" id="back-btn">← Go Back</button>
+    <div class="bottom-note">mindlock v1.0 — no override available</div>
+  </div>
+
+  <!-- ===== EDUCATIONAL SECTION ===== -->
+  <div class="edu-section">
+    <div class="edu-header">
+      <div class="edu-header-left">While you're here</div>
+      <div class="edu-tabs">
+        <button class="edu-tab active" data-cat="all">All</button>
+        <button class="edu-tab" data-cat="science">Science</button>
+        <button class="edu-tab" data-cat="philosophy">Philosophy</button>
+        <button class="edu-tab" data-cat="strategy">Strategy</button>
+      </div>
+    </div>
+
+    <div id="card-container"></div>
+
+    <div class="next-btn-wrap">
+      <button class="next-btn" id="next-btn">Next Insight →</button>
+    </div>
+  </div>
+
+  <script src="blocked.js"></script>
+</body>
+</html>
