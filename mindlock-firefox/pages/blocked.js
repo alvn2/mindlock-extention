@@ -6,21 +6,35 @@
     const status = await chrome.storage.local.get([
       'isLocked', 'lockEndTime', 'lockStartTime', 'blockedDomains'
     ]);
-    const now = Date.now();
     const endTime = status.lockEndTime;
     const startTime = status.lockStartTime;
-    if (endTime) {
+    if (!endTime) return;
+
+    document.getElementById('sites-count').textContent = (status.blockedDomains || []).length;
+
+    const unlockDate = new Date(endTime).toLocaleDateString('en-GB', {
+      day: 'numeric', month: 'short', year: 'numeric'
+    });
+    document.getElementById('unlock-date').textContent = unlockDate;
+
+    function updateCountdown() {
+      const now = Date.now();
       const remaining = Math.max(0, endTime - now);
-      const daysRemaining = Math.ceil(remaining / (1000 * 60 * 60 * 24));
+      const daysRemaining = Math.floor(remaining / (1000 * 60 * 60 * 24));
+      const hoursRemaining = Math.floor((remaining % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const minutesRemaining = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60));
+      const secondsRemaining = Math.floor((remaining % (1000 * 60)) / 1000);
       const daysLocked = startTime ? Math.floor((now - startTime) / (1000 * 60 * 60 * 24)) : 0;
-      const unlockDate = new Date(endTime).toLocaleDateString('en-GB', {
-        day: 'numeric', month: 'short', year: 'numeric'
-      });
-      document.getElementById('days-remaining').textContent = daysRemaining;
+
+      document.getElementById('days-remaining').textContent =
+        daysRemaining + 'd ' + String(hoursRemaining).padStart(2,'0') + 'h ' +
+        String(minutesRemaining).padStart(2,'0') + 'm ' +
+        String(secondsRemaining).padStart(2,'0') + 's';
       document.getElementById('days-locked').textContent = daysLocked;
-      document.getElementById('unlock-date').textContent = unlockDate;
-      document.getElementById('sites-count').textContent = (status.blockedDomains || []).length;
     }
+
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
   } catch (e) {
     console.error('MindLock stats error:', e);
   }
@@ -127,11 +141,25 @@ function renderCard() {
   const container = document.getElementById('card-container');
   const div = document.createElement('div');
   div.className = 'card';
-  div.innerHTML =
-    '<div class="card-category">' + card.cat + '</div>' +
-    '<div class="card-title">' + card.title + '</div>' +
-    '<div class="card-body">' + card.body + '</div>' +
-    '<div class="card-footer">' + card.footer + '</div>';
+  const catEl = document.createElement('div');
+  catEl.className = 'card-category';
+  catEl.textContent = card.cat;
+  const titleEl = document.createElement('div');
+  titleEl.className = 'card-title';
+  titleEl.textContent = card.title;
+  const bodyEl = document.createElement('div');
+  bodyEl.className = 'card-body';
+  const parser = new DOMParser();
+  const parsed = parser.parseFromString('<div>' + card.body + '</div>', 'text/html');
+  const nodes = parsed.body.firstChild.childNodes;
+  Array.from(nodes).forEach(function(node) { bodyEl.appendChild(document.importNode(node, true)); });
+  const footerEl = document.createElement('div');
+  footerEl.className = 'card-footer';
+  footerEl.textContent = card.footer;
+  div.appendChild(catEl);
+  div.appendChild(titleEl);
+  div.appendChild(bodyEl);
+  div.appendChild(footerEl);
   container.innerHTML = '';
   container.appendChild(div);
 }
@@ -150,7 +178,7 @@ function setCategory(cat) {
 
 document.addEventListener('DOMContentLoaded', function () {
   document.getElementById('back-btn').addEventListener('click', function() {
-    history.back();
+    window.location.href = 'about:blank';
   });
 
   document.querySelectorAll('.edu-tab').forEach(function(tab) {

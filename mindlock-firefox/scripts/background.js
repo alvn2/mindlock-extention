@@ -1,9 +1,8 @@
-// MindLock Background Service Worker
-// Handles blocking, timer management, and lock enforcement
+// MindLock Background Service Worker v1.1
+// Handles blocking, timer management, schedule mode, and YouTube allowlist
 
 const BLOCKED_PAGE_URL = chrome.runtime.getURL('pages/blocked.html');
 
-// Default blocked domains
 const DEFAULT_BLOCKED_DOMAINS = [
   'pornhub.com', 'xvideos.com', 'xnxx.com', 'xhamster.com', 'redtube.com',
   'youporn.com', 'tube8.com', 'spankbang.com', 'eporner.com', 'beeg.com',
@@ -27,7 +26,6 @@ async function hashPassword(password) {
   return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-// Verify password against stored hash
 async function verifyPassword(password) {
   const { passwordHash } = await chrome.storage.local.get('passwordHash');
   if (!passwordHash) return false;
@@ -35,19 +33,70 @@ async function verifyPassword(password) {
   return inputHash === passwordHash;
 }
 
+// Check if current time is within the blocked schedule
+// scheduleMode: 'always' | 'hours'
+// scheduleStart/scheduleEnd: hour in 0-23 (e.g. 9 and 18 = 9am to 6pm)
+function isWithinSchedule(scheduleMode, scheduleStart, scheduleEnd) {
+  if (scheduleMode !== 'hours') return true; // 'always' = always block
+  const now = new Date();
+  const hour = now.getHours();
+  if (scheduleStart <= scheduleEnd) {
+    return hour >= scheduleStart && hour < scheduleEnd;
+  } else {
+    // Overnight range e.g. 22 to 6
+    return hour >= scheduleStart || hour < scheduleEnd;
+  }
+}
+
+// Check if a YouTube URL is in the allowlist
+// allowlist entries can be full URLs or partial paths like /watch?v=abc or @channelname
+function isYouTubeAllowed(url, ytAllowlist) {
+  if (!ytAllowlist || ytAllowlist.length === 0) return false;
+  try {
+    const urlObj = new URL(url);
+    if (!urlObj.hostname.replace('www.', '').includes('youtube.com')) return false;
+    const fullPath = urlObj.pathname + urlObj.search;
+    return ytAllowlist.some(entry => {
+      const clean = entry.trim().replace(/^https?:\/\/(www\.)?youtube\.com/, '');
+      return clean && fullPath.startsWith(clean);
+    });
+  } catch {
+    return false;
+  }
+}
+
 // Check if a URL should be blocked
 async function shouldBlockUrl(url) {
   try {
-    const { blockedDomains = [], isLocked = false } = await chrome.storage.local.get(['blockedDomains', 'isLocked']);
-    if (!isLocked) return false;
+    if (url.startsWith(BLOCKED_PAGE_URL)) return false;
+    const data = await chrome.storage.local.get([
+      'blockedDomains', 'isLocked', 'scheduleMode', 'scheduleStart', 'scheduleEnd', 'ytAllowlist'
+    ]);
+    if (!data.isLocked) return false;
+
+    const scheduleMode = data.scheduleMode || 'always';
+    const scheduleStart = data.scheduleStart !== undefined ? data.scheduleStart : 9;
+    const scheduleEnd = data.scheduleEnd !== undefined ? data.scheduleEnd : 18;
+
+    if (!isWithinSchedule(scheduleMode, scheduleStart, scheduleEnd)) return false;
 
     const urlObj = new URL(url);
     const hostname = urlObj.hostname.replace('www.', '');
+    const blockedDomains = data.blockedDomains || [];
 
-    return blockedDomains.some(domain => {
+    const isDomainBlocked = blockedDomains.some(domain => {
       const cleanDomain = domain.replace('www.', '');
       return hostname === cleanDomain || hostname.endsWith('.' + cleanDomain);
     });
+
+    if (!isDomainBlocked) return false;
+
+    // YouTube allowlist check
+    if (hostname.includes('youtube.com')) {
+      if (isYouTubeAllowed(url, data.ytAllowlist)) return false;
+    }
+
+    return true;
   } catch {
     return false;
   }
@@ -55,71 +104,78 @@ async function shouldBlockUrl(url) {
 
 // Update dynamic blocking rules
 async function updateBlockingRules() {
-  const { blockedDomains = [], isLocked = false } = await chrome.storage.local.get(['blockedDomains', 'isLocked']);
+  const data = await chrome.storage.local.get([
+    'blockedDomains', 'isLocked', 'scheduleMode', 'scheduleStart', 'scheduleEnd', 'ytAllowlist'
+  ]);
 
-  // Remove all existing dynamic rules
   const existingRules = await chrome.declarativeNetRequest.getDynamicRules();
   const removeIds = existingRules.map(r => r.id);
   if (removeIds.length > 0) {
     await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: removeIds });
   }
 
+  const isLocked = data.isLocked || false;
+  const blockedDomains = data.blockedDomains || [];
+  const scheduleMode = data.scheduleMode || 'always';
+  const scheduleStart = data.scheduleStart !== undefined ? data.scheduleStart : 9;
+  const scheduleEnd = data.scheduleEnd !== undefined ? data.scheduleEnd : 18;
+
   if (!isLocked || blockedDomains.length === 0) return;
+  if (!isWithinSchedule(scheduleMode, scheduleStart, scheduleEnd)) return;
 
-  const rules = blockedDomains.map((domain, index) => ({
-    id: index + 1,
-    priority: 1,
-    action: {
-      type: 'redirect',
-      redirect: { url: BLOCKED_PAGE_URL }
-    },
-    condition: {
-      urlFilter: `||${domain}^`,
-      resourceTypes: ['main_frame']
-    }
-  }));
+  const ytAllowlist = data.ytAllowlist || [];
+  const rules = [];
+  let ruleId = 1;
 
-  // Add www variants
-  const wwwRules = blockedDomains.map((domain, index) => ({
-    id: blockedDomains.length + index + 1,
-    priority: 1,
-    action: {
-      type: 'redirect',
-      redirect: { url: BLOCKED_PAGE_URL }
-    },
-    condition: {
-      urlFilter: `||www.${domain}^`,
-      resourceTypes: ['main_frame']
+  for (const domain of blockedDomains) {
+    const isYT = domain.replace('www.', '') === 'youtube.com';
+
+    if (isYT && ytAllowlist.length > 0) {
+      // For YouTube with an allowlist, we skip the declarativeNetRequest rule
+      // and rely on content script + shouldBlockUrl for finer URL matching
+      continue;
     }
-  }));
+
+    rules.push({
+      id: ruleId++,
+      priority: 1,
+      action: { type: 'redirect', redirect: { url: BLOCKED_PAGE_URL } },
+      condition: { urlFilter: '||' + domain + '^', resourceTypes: ['main_frame'] }
+    });
+    rules.push({
+      id: ruleId++,
+      priority: 1,
+      action: { type: 'redirect', redirect: { url: BLOCKED_PAGE_URL } },
+      condition: { urlFilter: '||www.' + domain + '^', resourceTypes: ['main_frame'] }
+    });
+  }
 
   try {
-    await chrome.declarativeNetRequest.updateDynamicRules({
-      addRules: [...rules, ...wwwRules]
-    });
+    if (rules.length > 0) {
+      await chrome.declarativeNetRequest.updateDynamicRules({ addRules: rules });
+    }
   } catch (e) {
     console.error('Rule update error:', e);
   }
 }
 
-// Check timer and auto-unlock if expired
+// Check timer and auto-unlock or refresh schedule
 async function checkTimer() {
   const { lockEndTime, isLocked } = await chrome.storage.local.get(['lockEndTime', 'isLocked']);
   if (!isLocked || !lockEndTime) return;
 
   if (Date.now() >= lockEndTime) {
-    await chrome.storage.local.set({
-      isLocked: false,
-      lockEndTime: null,
-      lockStartTime: null
-    });
+    await chrome.storage.local.set({ isLocked: false, lockEndTime: null, lockStartTime: null });
     await updateBlockingRules();
     console.log('MindLock: Timer expired. Lock released.');
+  } else {
+    // Refresh rules in case schedule window changed
+    await updateBlockingRules();
   }
 }
 
-// Initialize lock (called from popup)
-async function initializeLock(password, durationDays, domains, keywords) {
+// Initialize lock
+async function initializeLock(password, durationDays, domains, keywords, scheduleMode, scheduleStart, scheduleEnd, ytAllowlist) {
   const hash = await hashPassword(password);
   const now = Date.now();
   const endTime = now + (durationDays * 24 * 60 * 60 * 1000);
@@ -131,27 +187,29 @@ async function initializeLock(password, durationDays, domains, keywords) {
     lockEndTime: endTime,
     lockDurationDays: durationDays,
     blockedDomains: domains,
-    blockedKeywords: keywords
+    blockedKeywords: keywords,
+    scheduleMode: scheduleMode || 'always',
+    scheduleStart: scheduleStart !== undefined ? scheduleStart : 9,
+    scheduleEnd: scheduleEnd !== undefined ? scheduleEnd : 18,
+    ytAllowlist: ytAllowlist || []
   });
 
   await updateBlockingRules();
   return { success: true, endTime };
 }
 
-// Attempt unlock with password (only works if timer expired)
+// Attempt unlock
 async function attemptUnlock(password) {
   const { lockEndTime, isLocked } = await chrome.storage.local.get(['lockEndTime', 'isLocked']);
-
   if (!isLocked) return { success: true, message: 'Already unlocked' };
 
-  // Check timer first
   if (Date.now() < lockEndTime) {
     const remaining = lockEndTime - Date.now();
     const days = Math.floor(remaining / (1000 * 60 * 60 * 24));
     const hours = Math.floor((remaining % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
     return {
       success: false,
-      message: `Timer not expired. ${days}d ${hours}h remaining. Password accepted but timer must expire first.`,
+      message: 'Timer not expired. ' + days + 'd ' + hours + 'h remaining. Password accepted but timer must expire first.',
       timerActive: true,
       remaining
     };
@@ -165,7 +223,7 @@ async function attemptUnlock(password) {
   return { success: true, message: 'Unlocked.' };
 }
 
-// Listen for messages from popup and content scripts
+// Message listener
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   (async () => {
     switch (message.action) {
@@ -174,7 +232,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           message.password,
           message.durationDays,
           message.domains,
-          message.keywords
+          message.keywords,
+          message.scheduleMode,
+          message.scheduleStart,
+          message.scheduleEnd,
+          message.ytAllowlist
         ));
         break;
 
@@ -185,7 +247,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       case 'getStatus':
         const status = await chrome.storage.local.get([
           'isLocked', 'lockEndTime', 'lockStartTime', 'lockDurationDays',
-          'blockedDomains', 'blockedKeywords', 'passwordHash'
+          'blockedDomains', 'blockedKeywords', 'passwordHash',
+          'scheduleMode', 'scheduleStart', 'scheduleEnd', 'ytAllowlist'
         ]);
         sendResponse(status);
         break;
@@ -203,18 +266,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         sendResponse({ error: 'Unknown action' });
     }
   })();
-  return true; // Keep message channel open for async
+  return true;
 });
 
-// Set up periodic timer check every 5 minutes
 chrome.alarms.create('timerCheck', { periodInMinutes: 5 });
 chrome.alarms.onAlarm.addListener(async (alarm) => {
-  if (alarm.name === 'timerCheck') {
-    await checkTimer();
-  }
+  if (alarm.name === 'timerCheck') await checkTimer();
 });
 
-// Check on startup
 chrome.runtime.onStartup.addListener(async () => {
   await checkTimer();
   await updateBlockingRules();
@@ -223,11 +282,19 @@ chrome.runtime.onStartup.addListener(async () => {
 chrome.runtime.onInstalled.addListener(async () => {
   const { blockedDomains } = await chrome.storage.local.get('blockedDomains');
   if (!blockedDomains) {
+    // Fresh install — set defaults
     await chrome.storage.local.set({
       blockedDomains: DEFAULT_BLOCKED_DOMAINS,
       blockedKeywords: DEFAULT_BLOCKED_KEYWORDS,
-      isLocked: false
+      isLocked: false,
+      scheduleMode: 'always',
+      scheduleStart: 9,
+      scheduleEnd: 18,
+      ytAllowlist: []
     });
+  } else {
+    // Reinstall — check if timer expired while extension was uninstalled
+    await checkTimer();
   }
   await updateBlockingRules();
 });

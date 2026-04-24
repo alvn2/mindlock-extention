@@ -1,12 +1,18 @@
 {
   "manifest_version": 3,
   "name": "MindLock",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Hard-lock distraction blocker. No escape until the timer ends.",
   "browser_specific_settings": {
     "gecko": {
       "id": "mindlock@devlink.co.ke",
-      "strict_min_version": "112.0"
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ],
+        "optional": []
+      }
     }
   },
   "permissions": [
@@ -17,14 +23,22 @@
     "declarativeNetRequestWithHostAccess",
     "webNavigation"
   ],
-  "host_permissions": ["<all_urls>"],
+  "host_permissions": [
+    "<all_urls>"
+  ],
   "background": {
-    "scripts": ["scripts/background.js"]
+    "scripts": [
+      "scripts/background.js"
+    ]
   },
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
-      "js": ["scripts/content.js"],
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "scripts/content.js"
+      ],
       "run_at": "document_start"
     }
   ],
@@ -38,8 +52,13 @@
   },
   "web_accessible_resources": [
     {
-      "resources": ["pages/blocked.html", "pages/blocked.js", "pages/popup.js"],
-      "matches": ["<all_urls>"]
+      "resources": [
+        "pages/blocked.html",
+        "pages/blocked.js"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
     }
   ],
   "declarative_net_request": {

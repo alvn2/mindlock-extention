@@ -6,378 +6,89 @@
   <title>MindLock</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bebas+Neue&display=swap');
-
     *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-
     :root {
-      --red: #FF2D2D;
-      --dim-red: #7a1414;
-      --bg: #0d0d0d;
-      --surface: #161616;
-      --border: #2a2a2a;
-      --text: #e8e8e8;
-      --muted: #555;
-      --green: #00ff88;
+      --red: #FF2D2D; --dim-red: #7a1414; --bg: #0d0d0d;
+      --surface: #161616; --border: #2a2a2a; --text: #e8e8e8;
+      --muted: #555; --green: #00ff88;
     }
-
-    body {
-      width: 380px;
-      min-height: 500px;
-      background: var(--bg);
-      color: var(--text);
-      font-family: 'Space Mono', monospace;
-      font-size: 12px;
-    }
-
-    /* ===== HEADER ===== */
-    .header {
-      padding: 16px 20px 14px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .logo {
-      font-family: 'Bebas Neue', sans-serif;
-      font-size: 22px;
-      letter-spacing: 4px;
-      color: var(--red);
-      text-shadow: 0 0 20px rgba(255, 45, 45, 0.4);
-    }
-
-    .status-badge {
-      font-size: 9px;
-      letter-spacing: 3px;
-      text-transform: uppercase;
-      padding: 4px 10px;
-      border-radius: 2px;
-    }
-    .status-badge.locked {
-      background: rgba(255, 45, 45, 0.15);
-      border: 1px solid var(--red);
-      color: var(--red);
-    }
-    .status-badge.unlocked {
-      background: rgba(0, 255, 136, 0.1);
-      border: 1px solid var(--green);
-      color: var(--green);
-    }
-
-    /* ===== VIEWS ===== */
+    body { width: 380px; min-height: 500px; background: var(--bg); color: var(--text); font-family: 'Space Mono', monospace; font-size: 12px; }
+    .header { padding: 16px 20px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .logo { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 4px; color: var(--red); text-shadow: 0 0 20px rgba(255,45,45,0.4); }
+    .status-badge { font-size: 9px; letter-spacing: 3px; text-transform: uppercase; padding: 4px 10px; border-radius: 2px; }
+    .status-badge.locked { background: rgba(255,45,45,0.15); border: 1px solid var(--red); color: var(--red); }
+    .status-badge.unlocked { background: rgba(0,255,136,0.1); border: 1px solid var(--green); color: var(--green); }
     .view { display: none; }
     .view.active { display: block; }
-
-    /* ===== LOCKED VIEW ===== */
-    .lock-status {
-      padding: 24px 20px;
-      text-align: center;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .big-countdown {
-      font-family: 'Bebas Neue', sans-serif;
-      font-size: 52px;
-      line-height: 1;
-      color: var(--red);
-      letter-spacing: 2px;
-      text-shadow: 0 0 30px rgba(255, 45, 45, 0.3);
-    }
-
-    .countdown-label {
-      font-size: 9px;
-      letter-spacing: 4px;
-      text-transform: uppercase;
-      color: var(--muted);
-      margin-top: 6px;
-    }
-
-    .unlock-date-line {
-      font-size: 10px;
-      color: var(--muted);
-      margin-top: 16px;
-    }
-
+    .lock-status { padding: 24px 20px; text-align: center; border-bottom: 1px solid var(--border); }
+    .big-countdown { font-family: 'Bebas Neue', sans-serif; font-size: 32px; line-height: 1; color: var(--red); letter-spacing: 2px; text-shadow: 0 0 30px rgba(255,45,45,0.3); }
+    .countdown-label { font-size: 9px; letter-spacing: 4px; text-transform: uppercase; color: var(--muted); margin-top: 6px; }
+    .unlock-date-line { font-size: 10px; color: var(--muted); margin-top: 16px; }
     .unlock-date-line span { color: var(--text); }
-
-    .progress-bar-wrap {
-      margin: 20px 0 0;
-      height: 3px;
-      background: var(--border);
-      border-radius: 2px;
-    }
-
-    .progress-bar-fill {
-      height: 100%;
-      background: var(--red);
-      border-radius: 2px;
-      transition: width 0.5s ease;
-      box-shadow: 0 0 8px rgba(255,45,45,0.6);
-    }
-
-    .blocked-list-section {
-      padding: 16px 20px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .section-label {
-      font-size: 9px;
-      letter-spacing: 4px;
-      text-transform: uppercase;
-      color: var(--muted);
-      margin-bottom: 12px;
-    }
-
-    .domain-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .domain-pill {
-      font-size: 10px;
-      padding: 3px 8px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      border-radius: 2px;
-    }
-
-    .unlock-attempt {
-      padding: 20px;
-    }
-
-    .unlock-note {
-      font-size: 10px;
-      color: var(--muted);
-      line-height: 1.7;
-      margin-bottom: 14px;
-    }
-
-    /* ===== SETUP VIEW ===== */
-    .setup-scroll {
-      padding: 20px;
-      max-height: 520px;
-      overflow-y: auto;
-    }
-
+    .schedule-info-line { font-size: 10px; color: var(--muted); margin-top: 6px; }
+    .progress-bar-wrap { margin: 20px 0 0; height: 3px; background: var(--border); border-radius: 2px; }
+    .progress-bar-fill { height: 100%; background: var(--red); border-radius: 2px; transition: width 0.5s ease; box-shadow: 0 0 8px rgba(255,45,45,0.6); }
+    .blocked-list-section { padding: 16px 20px; border-bottom: 1px solid var(--border); }
+    .section-label { font-size: 9px; letter-spacing: 4px; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+    .domain-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .domain-pill { font-size: 10px; padding: 3px 8px; background: var(--surface); border: 1px solid var(--border); color: var(--muted); border-radius: 2px; }
+    .unlock-attempt { padding: 20px; }
+    .unlock-note { font-size: 10px; color: var(--muted); line-height: 1.7; margin-bottom: 14px; }
+    .setup-scroll { padding: 20px; max-height: 520px; overflow-y: auto; }
     .setup-scroll::-webkit-scrollbar { width: 4px; }
     .setup-scroll::-webkit-scrollbar-track { background: var(--bg); }
     .setup-scroll::-webkit-scrollbar-thumb { background: var(--border); }
-
-    .field-group {
-      margin-bottom: 20px;
+    .field-group { margin-bottom: 20px; }
+    .field-label { font-size: 9px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; display: block; }
+    input[type="password"], input[type="number"], input[type="text"], textarea, select {
+      width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 2px;
+      color: var(--text); font-family: 'Space Mono', monospace; font-size: 12px;
+      padding: 10px 12px; outline: none; transition: border-color 0.2s;
     }
-
-    .field-label {
-      font-size: 9px;
-      letter-spacing: 3px;
-      text-transform: uppercase;
-      color: var(--muted);
-      margin-bottom: 8px;
-      display: block;
-    }
-
-    input[type="password"],
-    input[type="number"],
-    input[type="text"],
-    textarea {
-      width: 100%;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 2px;
-      color: var(--text);
-      font-family: 'Space Mono', monospace;
-      font-size: 12px;
-      padding: 10px 12px;
-      outline: none;
-      transition: border-color 0.2s;
-    }
-
-    input:focus, textarea:focus {
-      border-color: var(--red);
-    }
-
-    textarea {
-      resize: vertical;
-      min-height: 90px;
-      line-height: 1.6;
-    }
-
-    .field-hint {
-      font-size: 10px;
-      color: var(--muted);
-      margin-top: 6px;
-      line-height: 1.6;
-    }
-
-    .field-hint.warn {
-      color: var(--red);
-    }
-
-    .duration-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .duration-row input {
-      width: 80px;
-    }
-
-    .duration-row span {
-      color: var(--muted);
-      font-size: 11px;
-    }
-
-    .domain-list-edit {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 8px;
-    }
-
-    .domain-tag {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 10px;
-      padding: 4px 8px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 2px;
-    }
-
-    .domain-tag button {
-      background: none;
-      border: none;
-      color: var(--muted);
-      cursor: pointer;
-      font-size: 12px;
-      line-height: 1;
-      padding: 0 2px;
-      transition: color 0.15s;
-    }
-
+    select option { background: var(--surface); }
+    input:focus, textarea:focus, select:focus { border-color: var(--red); }
+    textarea { resize: vertical; min-height: 90px; line-height: 1.6; }
+    .field-hint { font-size: 10px; color: var(--muted); margin-top: 6px; line-height: 1.6; }
+    .field-hint.warn { color: var(--red); }
+    .duration-row { display: flex; align-items: center; gap: 10px; }
+    .duration-row input { width: 80px; }
+    .duration-row span { color: var(--muted); font-size: 11px; }
+    .domain-list-edit { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .domain-tag { display: flex; align-items: center; gap: 4px; font-size: 10px; padding: 4px 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 2px; }
+    .domain-tag button { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 12px; line-height: 1; padding: 0 2px; transition: color 0.15s; }
     .domain-tag button:hover { color: var(--red); }
-
-    .add-domain-row {
-      display: flex;
-      gap: 8px;
-    }
-
+    .add-domain-row { display: flex; gap: 8px; }
     .add-domain-row input { flex: 1; }
-
-    .btn-small {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      font-family: 'Space Mono', monospace;
-      font-size: 10px;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      padding: 8px 12px;
-      cursor: pointer;
-      white-space: nowrap;
-      border-radius: 2px;
-      transition: all 0.15s;
-    }
+    .btn-small { background: var(--surface); border: 1px solid var(--border); color: var(--muted); font-family: 'Space Mono', monospace; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 8px 12px; cursor: pointer; white-space: nowrap; border-radius: 2px; transition: all 0.15s; }
     .btn-small:hover { border-color: var(--text); color: var(--text); }
-
-    .btn-primary {
-      width: 100%;
-      background: var(--red);
-      border: none;
-      color: #fff;
-      font-family: 'Bebas Neue', sans-serif;
-      font-size: 18px;
-      letter-spacing: 4px;
-      padding: 14px;
-      cursor: pointer;
-      margin-top: 8px;
-      border-radius: 2px;
-      transition: all 0.2s;
-    }
-
-    .btn-primary:hover {
-      background: #cc2222;
-      box-shadow: 0 0 20px rgba(255,45,45,0.3);
-    }
-
-    .btn-primary:disabled {
-      background: var(--surface);
-      color: var(--muted);
-      cursor: not-allowed;
-      box-shadow: none;
-    }
-
-    .btn-ghost {
-      width: 100%;
-      background: none;
-      border: 1px solid var(--border);
-      color: var(--muted);
-      font-family: 'Space Mono', monospace;
-      font-size: 11px;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      padding: 10px;
-      cursor: pointer;
-      margin-top: 8px;
-      border-radius: 2px;
-      transition: all 0.15s;
-    }
+    .btn-primary { width: 100%; background: var(--red); border: none; color: #fff; font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 4px; padding: 14px; cursor: pointer; margin-top: 8px; border-radius: 2px; transition: all 0.2s; }
+    .btn-primary:hover { background: #cc2222; box-shadow: 0 0 20px rgba(255,45,45,0.3); }
+    .btn-primary:disabled { background: var(--surface); color: var(--muted); cursor: not-allowed; box-shadow: none; }
+    .btn-ghost { width: 100%; background: none; border: 1px solid var(--border); color: var(--muted); font-family: 'Space Mono', monospace; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; padding: 10px; cursor: pointer; margin-top: 8px; border-radius: 2px; transition: all 0.15s; }
     .btn-ghost:hover { border-color: var(--muted); color: var(--text); }
-
-    .error-msg {
-      font-size: 11px;
-      color: var(--red);
-      margin-top: 8px;
-      padding: 8px 10px;
-      background: rgba(255,45,45,0.08);
-      border: 1px solid rgba(255,45,45,0.2);
-      border-radius: 2px;
-      display: none;
-    }
-
-    .success-msg {
-      font-size: 11px;
-      color: var(--green);
-      margin-top: 8px;
-      padding: 8px 10px;
-      background: rgba(0,255,136,0.05);
-      border: 1px solid rgba(0,255,136,0.2);
-      border-radius: 2px;
-      display: none;
-    }
-
-    .warning-box {
-      background: rgba(255, 45, 45, 0.06);
-      border: 1px solid rgba(255, 45, 45, 0.25);
-      border-radius: 2px;
-      padding: 12px 14px;
-      font-size: 10px;
-      line-height: 1.8;
-      color: #888;
-      margin-bottom: 16px;
-    }
-
+    .error-msg { font-size: 11px; color: var(--red); margin-top: 8px; padding: 8px 10px; background: rgba(255,45,45,0.08); border: 1px solid rgba(255,45,45,0.2); border-radius: 2px; display: none; }
+    .success-msg { font-size: 11px; color: var(--green); margin-top: 8px; padding: 8px 10px; background: rgba(0,255,136,0.05); border: 1px solid rgba(0,255,136,0.2); border-radius: 2px; display: none; }
+    .warning-box { background: rgba(255,45,45,0.06); border: 1px solid rgba(255,45,45,0.25); border-radius: 2px; padding: 12px 14px; font-size: 10px; line-height: 1.8; color: #888; margin-bottom: 16px; }
     .warning-box strong { color: var(--red); }
+    .schedule-hours-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+    .schedule-hours-row input { width: 70px; }
+    .schedule-hours-row span { color: var(--muted); font-size: 11px; }
+    .yt-note { font-size: 10px; color: var(--muted); line-height: 1.7; margin-bottom: 8px; }
   </style>
 </head>
 <body>
-
-  <!-- HEADER -->
   <div class="header">
     <div class="logo">MINDLOCK</div>
     <div class="status-badge unlocked" id="status-badge">UNLOCKED</div>
   </div>
 
-  <!-- ===== LOCKED VIEW ===== -->
+  <!-- LOCKED VIEW -->
   <div class="view" id="view-locked">
     <div class="lock-status">
       <div class="big-countdown" id="countdown-display">—</div>
-      <div class="countdown-label">days remaining</div>
+      <div class="countdown-label">time remaining</div>
       <div class="unlock-date-line">Unlocks on <span id="unlock-date-display">—</span></div>
+      <div class="schedule-info-line" id="schedule-info"></div>
       <div class="progress-bar-wrap">
         <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
       </div>
@@ -388,11 +99,17 @@
       <div class="domain-pills" id="locked-domain-pills"></div>
     </div>
 
+    <div class="blocked-list-section" id="locked-yt-section" style="display:none;">
+      <div class="section-label">YouTube Allowed Paths</div>
+      <div class="domain-pills" id="locked-yt-list"></div>
+    </div>
+
     <div class="unlock-attempt">
       <div class="section-label">Attempt Unlock</div>
       <p class="unlock-note">
         Password + timer must both clear.<br/>
-        If timer is still active, password does nothing.
+        If timer is still active, password does nothing.<br/>
+        On Firefox: reinstalling the extension restores the lock.
       </p>
       <input type="password" id="unlock-password" placeholder="Enter your password…" />
       <button class="btn-ghost" id="unlock-btn">Try Unlock</button>
@@ -401,16 +118,16 @@
     </div>
   </div>
 
-  <!-- ===== SETUP VIEW ===== -->
+  <!-- SETUP VIEW -->
   <div class="view active" id="view-setup">
     <div class="setup-scroll">
 
       <div class="warning-box">
         <strong>⚠ READ THIS:</strong> Once you activate, the lock is hard.
         Your password is hashed — it cannot be recovered.
-        The timer cannot be shortened. Your <em>only</em> escape
-        is uninstalling the extension entirely, which means losing all
-        Chrome extensions and clearing site data. Make sure you're ready.
+        The timer cannot be shortened.<br><br>
+        On <strong>Firefox</strong>: reinstalling the extension restores the lock — uninstalling is not an escape.
+        On Chrome: uninstalling clears the lock. Use Firefox for the hardest lock.
       </div>
 
       <!-- DURATION -->
@@ -421,6 +138,23 @@
           <span>days</span>
         </div>
         <div class="field-hint warn" id="unlock-preview"></div>
+      </div>
+
+      <!-- SCHEDULE -->
+      <div class="field-group">
+        <label class="field-label">Block Schedule</label>
+        <select id="schedule-mode">
+          <option value="always">Always on (24/7)</option>
+          <option value="hours">Only during set hours</option>
+        </select>
+        <div class="schedule-hours-row" id="schedule-hours-row" style="display:none;">
+          <span>From</span>
+          <input type="number" id="schedule-start" value="9" min="0" max="23" />
+          <span>to</span>
+          <input type="number" id="schedule-end" value="18" min="0" max="23" />
+          <span>hrs (24h)</span>
+        </div>
+        <div class="field-hint">Schedule mode: outside these hours the sites are accessible.</div>
       </div>
 
       <!-- PASSWORD -->
@@ -446,15 +180,30 @@
         <div class="field-hint">Subdomains are automatically included.</div>
       </div>
 
+      <!-- YOUTUBE ALLOWLIST (only shows if youtube.com is in blocked list) -->
+      <div class="field-group">
+        <label class="field-label">YouTube — Allowed Paths</label>
+        <p class="yt-note">
+          YouTube is blocked above, but you can allow specific paths.<br/>
+          Add a video: <em>/watch?v=dQw4w9WgXcQ</em><br/>
+          Add a channel: <em>/@mkbhd</em> or <em>/c/channelname</em>
+        </p>
+        <div class="domain-list-edit" id="yt-allowlist"></div>
+        <div class="add-domain-row">
+          <input type="text" id="new-yt-entry" placeholder="/watch?v=... or /@channel" />
+          <button class="btn-small" id="add-yt-btn">+ Add</button>
+        </div>
+        <div class="field-hint">Leave empty to block all of YouTube.</div>
+      </div>
+
       <!-- KEYWORDS -->
       <div class="field-group">
-        <label class="field-label">Blocked Keywords (in URLs & Page Titles)</label>
+        <label class="field-label">Blocked Keywords (URLs &amp; Page Titles)</label>
         <textarea id="keywords-input" placeholder="One per line:&#10;porn&#10;pornstar&#10;nude&#10;xxx"></textarea>
         <div class="field-hint">If these appear in a page URL or title, you get redirected.</div>
       </div>
 
       <div class="error-msg" id="setup-error"></div>
-
       <button class="btn-primary" id="activate-btn">ACTIVATE LOCK</button>
     </div>
   </div>
